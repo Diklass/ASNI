@@ -1,0 +1,14 @@
+import 'dotenv/config';
+import {existsSync} from 'node:fs';
+import {mkdir,cp,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+process.chdir(path.resolve(import.meta.dirname,'..'));
+if(process.env.LOCAL_POSTGRES!=='true'||process.env.STORAGE_MODE!=='local')throw new Error('Эта команда предназначена для локальной PostgreSQL и локальных файлов. Для облака используйте pg_dump и экспорт Storage.');
+if(existsSync('.local/postgres/postmaster.pid'))throw new Error('Сначала остановите АСНИ командой npm run stop. Копирование работающей БД небезопасно.');
+if(!existsSync('.local/postgres/PG_VERSION'))throw new Error('Локальная БД ещё не создана');
+const destination=path.resolve('.local/backups',new Date().toISOString().replace(/[:.]/g,'-'));
+await mkdir(destination,{recursive:true});await cp('.local/postgres',path.join(destination,'postgres'),{recursive:true});
+if(existsSync('.local/uploads'))await cp('.local/uploads',path.join(destination,'uploads'),{recursive:true});
+await cp('.env',path.join(destination,'.env'));
+await writeFile(path.join(destination,'README.txt'),'АСНИ: согласованная локальная копия остановленной PostgreSQL, файлов и настроек. Содержит личные данные и секреты. Не публиковать. Восстановление описано в docs/BACKUP.md.\n');
+console.log(`Резервная копия создана: ${destination}`);

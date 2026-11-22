@@ -1,0 +1,11 @@
+import { z } from 'zod';
+export const uuid = z.string().uuid();
+export const projectInput = z.object({ title: z.string().trim().min(2).max(500), description: z.string().trim().max(10000).default('') });
+export const accountInput = z.object({email: z.string().trim().email().max(255).transform(v=>v.toLowerCase()),password: z.string().min(10).max(128),fullName:z.string().trim().min(2).max(255).optional()});
+export const searchInput = z.object({query:z.string().trim().min(2).max(500),providers:z.array(z.enum(['crossref','semantic-scholar'])).min(1).default(['crossref','semantic-scholar']),yearFrom:z.number().int().min(1500).max(2200).optional(),yearTo:z.number().int().min(1500).max(2200).optional(),limit:z.number().int().min(1).max(30).default(12),type:z.enum(['all','article','review','book','conference']).default('all'),sort:z.enum(['relevance','newest']).default('relevance')}).refine(v=>!v.yearFrom||!v.yearTo||v.yearFrom<=v.yearTo,'Начальный год должен быть не больше конечного');
+export const analysisInput = z.object({sourceId:uuid,documentId:uuid.optional(),engine:z.enum(['extractive','ollama','gemini','groq']).default('extractive'),consent:z.boolean().default(false)});
+export const reviewInput = z.object({projectId:uuid,title:z.string().trim().min(2).max(500),sourceIds:z.array(uuid).min(2).max(12)});
+export const comparisonInput = z.object({projectId:uuid,sourceIds:z.array(uuid).min(2).max(12)});
+export const aiResult = z.object({summary:z.string().max(12000),goal:z.string().max(8000),methods:z.string().max(8000),findings:z.string().max(8000),conclusion:z.string().max(8000),evidence:z.array(z.object({quote:z.string().min(12).max(2500),field:z.enum(['summary','goal','methods','findings','conclusion'])})).max(20)});
+export type AnalysisContent = z.infer<typeof aiResult>;
+export type SourceRecord = {id:string;title:string;doi:string|null;year:number|null;venue:string|null;abstract:string|null;url:string|null;authors:{author:{name:string}}[];citationCount:number|null;provider:string|null;type:string;documents?:{id:string;filename:string;extraction?:{status:string;error:string|null}|null}[];analyses?:any[]};

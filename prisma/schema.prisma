@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String           @id @default(uuid()) @map("user_id") @db.Uuid
+  email      String           @unique @db.VarChar(255)
+  fullName   String           @map("full_name") @db.VarChar(255)
+  createdAt  DateTime         @default(now()) @map("created_at")
+  credential LocalCredential?
+  sessions   LocalSession[]
+  projects   Project[]
+  sources    Source[]
+  documents  Document[]
+  searches   SearchQuery[]
+  analyses   Analysis[]
+  jobs       Job[]
+
+  @@map("app_user")
+}
+
+model LocalCredential {
+  userId       String @id @map("user_id") @db.Uuid
+  passwordHash String @map("password_hash")
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("local_credential")
+}
+
+model LocalSession {
+  id        String   @id
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("local_session")
+}
+
+model Project {
+  id          String          @id @default(uuid()) @map("project_id") @db.Uuid
+  ownerId     String          @map("owner_id") @db.Uuid
+  title       String          @db.VarChar(500)
+  description String          @default("")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sources     ProjectSource[]
+  documents   Document[]
+  reviews     Review[]
+  comparisons Comparison[]
+
+  @@index([ownerId])
+  @@map("research_project")
+}
+
+model Source {
+  id            String             @id @default(uuid()) @map("source_id") @db.Uuid
+  ownerId       String?            @map("owner_id") @db.Uuid
+  type          String             @default("article") @map("source_type")
+  title         String             @db.VarChar(1000)
+  doi           String?            @unique @db.VarChar(255)
+  year          Int?               @map("publication_year")
+  venue         String?            @map("publication_venue")
+  abstract      String?            @map("abstract_text")
+  url           String?            @map("source_url")
+  provider      String?            @map("external_provider")
+  externalId    String?            @map("external_id")
+  citationCount Int?               @map("citation_count")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  owner         User?              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  authors       SourceAuthor[]
+  projects      ProjectSource[]
+  documents     Document[]
+  analyses      Analysis[]
+  results       SearchResult[]
+  reviews       ReviewSource[]
+  comparisons   ComparisonSource[]
+  citations     SourceCitation[]   @relation("citing")
+  references    SourceCitation[]   @relation("cited")
+
+  @@unique([provider, externalId])
+  @@index([year])
+  @@index([ownerId])
+  @@map("scientific_source")
+}
+
+model Author {
+  id      String         @id @default(uuid()) @map("author_id") @db.Uuid
+  name    String         @map("full_name") @db.VarChar(255)
+  orcid   String?        @unique
+  sources SourceAuthor[]
+
+  @@map("author")
+}
+
+model SourceAuthor {
+  sourceId String @map("source_id") @db.Uuid
+  authorId String @map("author_id") @db.Uuid
+  order    Int    @map("author_order")
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  author   Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, authorId])
+  @@unique([sourceId, order])
+  @@map("source_author")
+}
+
+model ProjectSource {
+  projectId String   @map("project_id") @db.Uuid
+  sourceId  String   @map("source_id") @db.Uuid
+  addedAt   DateTime @default(now()) @map("added_at")
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source    Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, sourceId])
+  @@map("project_source")
+}
+
+model Document {
+  id         String      @id @default(uuid()) @map("document_id") @db.Uuid
+  sourceId   String?     @map("source_id") @db.Uuid
+  projectId  String      @map("project_id") @db.Uuid
+  userId     String      @map("uploaded_by") @db.Uuid
+  filename   String      @map("original_filename")
+  storageKey String      @unique @map("storage_key")
+  mime       String      @map("mime_type")
+  size       Int         @map("file_size_bytes")
+  createdAt  DateTime    @default(now()) @map("uploaded_at")
+  source     Source?     @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  extraction Extraction?
+  analyses   Analysis[]
+
+  @@index([userId])
+  @@map("uploaded_document")
+}
+
+model Extraction {
+  id         String   @id @default(uuid()) @db.Uuid
+  documentId String   @unique @map("document_id") @db.Uuid
+  status     String   @default("queued")
+  pages      Json     @default("[]")
+  text       String   @default("")
+  error      String?
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_extraction")
+}
+
+model SearchQuery {
+  id        String         @id @default(uuid()) @map("query_id") @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  query     String         @map("query_text")
+  filters   Json
+  warnings  Json           @default("[]")
+  createdAt DateTime       @default(now()) @map("created_at")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  results   SearchResult[]
+
+  @@index([userId, createdAt])
+  @@map("search_query")
+}
+
+model SearchResult {
+  queryId  String      @map("query_id") @db.Uuid
+  sourceId String      @map("source_id") @db.Uuid
+  position Int
+  query    SearchQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  source   Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([queryId, sourceId])
+  @@map("search_result")
+}
+
+model Analysis {
+  id            String     @id @default(uuid()) @map("analysis_id") @db.Uuid
+  sourceId      String     @map("source_id") @db.Uuid
+  userId        String     @map("requested_by") @db.Uuid
+  documentId    String?    @map("document_id") @db.Uuid
+  status        String     @default("queued")
+  engine        String
+  model         String?
+  promptVersion String     @default("asni-v1") @map("prompt_version")
+  inputType     String     @default("abstract") @map("input_type")
+  summary       String?
+  goal          String?    @map("goal_text")
+  methods       String?    @map("methods_text")
+  findings      String?    @map("findings_text")
+  conclusion    String?    @map("conclusion_text")
+  durationMs    Int?       @map("duration_ms")
+  error         String?
+  createdAt     DateTime   @default(now()) @map("created_at")
+  source        Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document      Document?  @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  evidence      Evidence[]
+
+  @@index([userId, sourceId])
+  @@map("analysis_result")
+}
+
+model Evidence {
+  id         String   @id @default(uuid()) @map("evidence_id") @db.Uuid
+  analysisId String   @map("analysis_id") @db.Uuid
+  field      String
+  quote      String   @map("excerpt")
+  page       Int?
+  start      Int
+  end        Int
+  inputType  String   @map("input_type")
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@map("evidence_fragment")
+}
+
+model Review {
+  id        String         @id @default(uuid()) @map("review_id") @db.Uuid
+  projectId String         @map("project_id") @db.Uuid
+  title     String         @db.VarChar(500)
+  content   String         @default("")
+  status    String         @default("draft")
+  error     String?
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sources   ReviewSource[]
+
+  @@map("literature_review")
+}
+
+model ReviewSource {
+  reviewId String @map("review_id") @db.Uuid
+  sourceId String @map("source_id") @db.Uuid
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, sourceId])
+  @@map("review_source")
+}
+
+model Comparison {
+  id        String             @id @default(uuid()) @db.Uuid
+  projectId String             @map("project_id") @db.Uuid
+  createdAt DateTime           @default(now()) @map("created_at")
+  project   Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sources   ComparisonSource[]
+
+  @@map("analysis_comparison")
+}
+
+model ComparisonSource {
+  comparisonId String     @map("comparison_id") @db.Uuid
+  sourceId     String     @map("source_id") @db.Uuid
+  comparison   Comparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+  source       Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([comparisonId, sourceId])
+  @@map("comparison_source")
+}
+
+model SourceCitation {
+  citingId String @map("citing_source_id") @db.Uuid
+  citedId  String @map("cited_source_id") @db.Uuid
+  citing   Source @relation("citing", fields: [citingId], references: [id], onDelete: Cascade)
+  cited    Source @relation("cited", fields: [citedId], references: [id], onDelete: Cascade)
+
+  @@id([citingId, citedId])
+  @@map("source_citation")
+}
+
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  kind        String
+  targetId    String    @map("target_id") @db.Uuid
+  status      String    @default("queued")
+  payload     Json      @default("{}")
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  availableAt DateTime  @default(now()) @map("available_at")
+  leaseUntil  DateTime? @map("lease_until")
+  leaseToken  String?   @map("lease_token") @db.Uuid
+  error       String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([userId, targetId])
+  @@map("analysis_job")
+}
+
+model ServiceEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  component String
+  status    String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("service_event")
+}

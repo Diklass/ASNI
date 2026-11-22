@@ -1,0 +1,7 @@
+import { db,notFound,HttpError } from './config.js';
+export async function ownedProject(id:string,userId:string){const item=await db.project.findFirst({where:{id,ownerId:userId}});if(!item)throw notFound();return item;}
+export const sourceAccess=(userId:string)=>({OR:[{ownerId:userId},{ownerId:null,OR:[{projects:{some:{project:{ownerId:userId}}}},{results:{some:{query:{userId}}}}]}]});
+export async function accessibleSource(id:string,userId:string){const item=await db.source.findFirst({where:{id,...sourceAccess(userId)},include:{authors:{include:{author:true},orderBy:{order:'asc'}}}});if(!item)throw notFound();return item;}
+export async function ownedDocument(id:string,userId:string){const item=await db.document.findFirst({where:{id,userId},include:{extraction:true}});if(!item)throw notFound();return item;}
+export async function ownedReview(id:string,userId:string){const item=await db.review.findFirst({where:{id,project:{ownerId:userId}},include:{sources:{include:{source:{include:{authors:{include:{author:true},orderBy:{order:'asc'}}}}}}}});if(!item)throw notFound();return item;}
+export async function projectSources(projectId:string,ids:string[],userId:string){await ownedProject(projectId,userId);const unique=[...new Set(ids)];const count=await db.projectSource.count({where:{projectId,sourceId:{in:unique}}});if(count!==unique.length)throw new HttpError(400,'Выберите источники из этого проекта');return unique;}
