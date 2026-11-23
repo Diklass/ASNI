@@ -1,0 +1,2 @@
+/* Apply the stored theme before styles paint. No inline script or network service. */
+(()=>{try{const value=localStorage.getItem('asni.theme');const dark=value==='dark'||(value!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.style.colorScheme=dark?'dark':'light';}catch{document.documentElement.dataset.theme='light';}})();

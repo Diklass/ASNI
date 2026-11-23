@@ -1,0 +1,29 @@
+import {ExternalLink,Search,LibraryBig,Quote,ArrowDown,BookOpen} from 'lucide-react';
+import {useApp} from './app-context';
+
+type Resource={name:string;url:string;ru:string;en:string};
+const searchResources:Resource[]=[
+  {name:'Crossref',url:'https://www.crossref.org/',ru:'Библиографические метаданные, авторы, год публикации и DOI. Используется в поиске АСНИ.',en:'Bibliographic metadata, authors, publication years and DOI. Used by ASNI search.'},
+  {name:'Semantic Scholar',url:'https://www.semanticscholar.org/',ru:'Поиск публикаций и сведения о связях цитирования при доступности API.',en:'Publication search and citation relationships when its API is available.'}
+];
+const catalogResources:Resource[]=[
+  {name:'Web of Science / ESCI',url:'https://mjl.clarivate.com/home',ru:'Master Journal List для проверки журнала и его включения в коллекции Web of Science.',en:'Master Journal List for checking journals and their inclusion in Web of Science collections.'},
+  {name:'Scopus Sources',url:'https://www.scopus.com/sources',ru:'Каталог источников Scopus. Проверяйте название журнала, ISSN и период охвата.',en:'Scopus source directory. Check the journal title, ISSN and coverage dates.'},
+  {name:'EBSCOhost',url:'https://about.ebsco.com/products/ebscohost-research-platform',ru:'Поиск в научных базах EBSCOhost. Доступ может зависеть от подписки организации.',en:'Search EBSCOhost research databases. Access can depend on an institutional subscription.'}
+];
+const referenceResources:Resource[]=[
+  {name:'Mendeley',url:'https://www.mendeley.com/features/',ru:'Работа с библиотекой публикаций, ссылками и библиографией.',en:'Manage a publication library, references and bibliographies.'},
+  {name:'Mendeley Data',url:'https://data.mendeley.com/',ru:'Репозиторий исследовательских данных, связанных с публикациями. Это не счётчик цитирований.',en:'A repository of research datasets associated with publications. It is not a citation counter.'}
+];
+
+function ResourceList({items}:{items:Resource[]}){const {t}=useApp();return <ul className="scientific-resource-list">{items.map(item=><li key={item.name}><a href={item.url} target="_blank" rel="noopener noreferrer"><span className="resource-copy"><strong>{item.name}</strong><span>{t(item.ru,item.en)}</span></span><ExternalLink size={19} aria-hidden="true"/></a></li>)}</ul>;}
+
+export function ScientificSourcesPage(){const {t}=useApp();return <div className="scientific-sources">
+  <header className="sources-intro"><span className="sources-emblem" aria-hidden="true"><BookOpen size={32}/></span><div><h1>{t('Научные источники','Scientific sources')}</h1><p>{t('Найти публикацию. Проверить журнал. Проследить цитирования.','Find a paper. Check a journal. Trace citations.')}</p></div></header>
+  <nav className="sources-jump-links" aria-label={t('Разделы научных источников','Scientific source sections')}>{[
+    ['search-resources',t('Поиск','Search'),Search],['index-resources',t('Индексация','Indexing'),LibraryBig],['citation-resources',t('Цитирования и данные','Citations & data'),Quote]
+  ].map(([id,label,Icon]:any)=><a key={id} href={'#'+id}><Icon size={18} aria-hidden="true"/>{label}<ArrowDown size={15} aria-hidden="true"/></a>)}</nav>
+  <section className="source-directory-section" aria-labelledby="search-resources"><header className="source-section-heading"><span className="source-section-number" aria-hidden="true">01</span><div><span className="source-section-kicker">{t('Подключено к поиску','Used in ASNI search')}</span><h2 id="search-resources">{t('Поиск публикаций в АСНИ','Publication search in ASNI')}</h2></div></header><ResourceList items={searchResources}/></section>
+  <section className="source-directory-section source-section-green" aria-labelledby="index-resources"><header className="source-section-heading"><span className="source-section-number" aria-hidden="true">02</span><div><span className="source-section-kicker">{t('Внешние каталоги','External directories')}</span><h2 id="index-resources">{t('Проверка журналов и индексации','Journal and indexing checks')}</h2></div></header><ResourceList items={catalogResources}/><p className="resource-note">{t('Индексация конкретной статьи в АСНИ автоматически не подтверждается. Проверяйте сведения в каталоге поставщика; наличие DOI само по себе не подтверждает индексацию.','ASNI does not automatically verify indexing for an individual paper. Check the provider’s directory; a DOI alone does not establish indexing.')}</p></section>
+  <section className="source-directory-section source-section-teal" aria-labelledby="citation-resources"><header className="source-section-heading"><span className="source-section-number" aria-hidden="true">03</span><div><span className="source-section-kicker">{t('Связи между исследованиями','Research relationships')}</span><h2 id="citation-resources">{t('Цитирования и исследовательские данные','Citations and research data')}</h2></div></header><p className="source-section-description">{t('Чтобы узнать, какие работы цитируют публикацию, откройте в её карточке «Связи и цитирования». АСНИ запрашивает эти сведения в Semantic Scholar. Если поставщик не вернул данные, это не означает, что цитирований нет.','To see which papers cite a publication, open “Citations & references” in its detail view. ASNI requests these records from Semantic Scholar. Missing provider data does not mean there are no citations.')}</p><ResourceList items={referenceResources}/><p className="resource-note">{t('Ссылки на внешние каталоги предназначены для самостоятельной проверки. Показатели Mendeley, Scopus, Web of Science и EBSCO не загружаются в АСНИ автоматически.','External directories are provided for independent checks. ASNI does not automatically import metrics from Mendeley, Scopus, Web of Science or EBSCO.')}</p></section>
+</div>;}
