@@ -293,8 +293,8 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "size": 10995,
-      "sha256": "ddd231ee199971f1a8340ec3514bace70a74be37574a22f23b8d9b3485935d43"
+      "size": 10971,
+      "sha256": "c12b9f668f923334412f9c6499d9d054a9c77009cd16a48ba57be078af1aacd9"
     },
     {
       "path": "docs/BACKUP.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/VERIFICATION.md",
-      "size": 20422,
-      "sha256": "8152be52caf3ee270e3e1c4f15d2feea157cd726dbfc0487f8009a573f1ea17c"
+      "size": 24754,
+      "sha256": "f3391907486a52d63e315ccd2051d28d3f4f211d6b3eb90fb1fc70f87bab15c7"
     },
     {
       "path": "tests/download.test.ts",
